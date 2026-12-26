@@ -19,6 +19,8 @@ on:
       - 'examples/UnitUnified/**.c'
       - '.github/workflows/platformio-build-check.yml'
       - 'platformio.ini'
+      - 'boards/**'
+      - 'pio_c61_project/**'
   pull_request:
     paths:
       - 'src/**.cpp'
@@ -32,6 +34,8 @@ on:
       - 'examples/UnitUnified/**.c'
       - '.github/workflows/platformio-build-check.yml'
       - 'platformio.ini'
+      - 'boards/**'
+      - 'pio_c61_project/**'
   workflow_dispatch:
 
 defaults:
@@ -59,8 +63,9 @@ jobs:
         unit:
           - UnitPbHub
 
-        # Reduced from 20 to 8 boards: one per compile config (ESP32 / S3 / C5 / C6 / H2 / P4) plus StickS3 and
+        # Reduced from 22 to 10 boards: one per compile config (ESP32 / S3 / C3 / C5 / C6 / H2 / P4 / P4 rev 3) plus StickS3 and
         # Cardputer, which have their own build_flags. The others differ only in variant headers.
+        # CoreMatrix (ESP32-C61) has a job of its own (build-corematrix).
         board:
           - Core
 #          - Core2  # ESP32: represented by Core
@@ -73,6 +78,7 @@ jobs:
 #          - AtomS3R  # ESP32-S3: represented by CoreS3
           - NanoC6
           - NanoH2
+          - StampC3  # ESP32-C3: one I2C (no Wire1), the representative of the single-I2C chips
 #          - StickCPlus  # ESP32: represented by Core
 #          - StickCPlus2  # ESP32: represented by Core
           - StickS3
@@ -80,8 +86,9 @@ jobs:
 #          - CoreInk  # ESP32: represented by Core
           - Cardputer
           - Tab5
+          - CoreP4X  # ESP32-P4 rev 3.00 or newer: other prebuilt libraries than Tab5
 #          - NessoN1  # ESP32-C6: represented by NanoC6
-          - ToughC5
+          - ToughC5  # ESP32-C5
 
         framework:
           - Arduino
@@ -144,3 +151,41 @@ jobs:
 #          silent: false
 #          verbose: true
 #          disable-auto-clean: false
+
+  # CoreMatrix (ESP32-C61): pioarduino builds the C61 Arduino libraries with ESP-IDF (HybridCompile), which uses the
+  # CMakeLists.txt of the project directory and deletes it afterwards. The root has the CMakeLists.txt of this library,
+  # so the CoreMatrix envs are in pio_c61_project/ (see pio_c61_project/platformio.ini).
+  # The ESP-IDF build of the Arduino libraries takes several minutes on every job.
+  build-corematrix:
+    name: ${{ matrix.unit }}:${{ matrix.example }}@CoreMatrix:Arduino:latest
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+
+      matrix:
+        unit:
+          - UnitPbHub
+
+        example:
+          - PlotToSerial
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install intelhex
+        run: pip install intelhex
+
+      - name: Build examples
+        uses: karniv00l/platformio-run-action@v1
+        with:
+          environments: ${{ format('{0}_{1}_CoreMatrix_Arduino_latest', matrix.unit, matrix.example) }}
+          project-dir: "./pio_c61_project"

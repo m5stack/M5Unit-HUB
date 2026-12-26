@@ -63,7 +63,7 @@ jobs:
         unit:
           - UnitPbHub
 
-        # Reduced from 7 to 2 boards: one per chip (core 2.0.x has no C6 / H2 / P4).
+        # Reduced from 8 to 3 boards: ESP32, ESP32-S3 and ESP32-C3 (core 2.0.x has no C6 / H2 / P4).
         # The others differ only in variant headers.
         board:
 #          - m5stack-atom  # ESP32: represented by Core
@@ -73,6 +73,7 @@ jobs:
 #          - m5stack-coreink  # ESP32: represented by Core
           - m5stack-cores3
 #          - m5stack-fire  # ESP32: represented by Core
+          - esp32c3  # ESP32-C3: one I2C (no Wire1). Core 2.0.x has no StampC3 board, so the generic board stands in
 
         platform-version:
           - 2.0.17

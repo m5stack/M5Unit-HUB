@@ -63,7 +63,7 @@ jobs:
         unit:
           - UnitPbHub
 
-        # Reduced from 24 to 10 boards: one per chip (ESP32 / S3 / C5 / C6 / H2 / P4) plus AtomS3R, Cardputer,
+        # Reduced from 27 to 13 boards: one per chip (ESP32 / S3 / C3 / C5 / C6 / C61 / H2 / P4 / P4 rev 3) plus AtomS3R, Cardputer,
         # PaperS3 and StickS3, whose board definitions have their own build properties (PSRAM / flash mode / USB).
         # The others differ only in variant headers.
         board:
@@ -75,8 +75,10 @@ jobs:
           - m5stack_cardputer
 #          - m5stack_chain_dualkey
           - m5stack_core
+          - m5stack_corematrix  # ESP32-C61
 #          - m5stack_core2  # ESP32: represented by Core
 #          - m5stack_coreink  # ESP32: represented by Core
+          - m5stack_corep4x  # ESP32-P4 rev 3.00 or newer: other prebuilt libraries than m5stack_tab5
           - m5stack_cores3
 #          - m5stack_dial  # ESP32-S3: represented by CoreS3
 #          - m5stack_dinmeter  # ESP32-S3: represented by CoreS3
@@ -87,7 +89,7 @@ jobs:
           - m5stack_papers3
 #          - m5stack_poe_cam
 #          - m5stack_powerhub
-#          - m5stack_stamp_c3
+          - m5stack_stamp_c3  # ESP32-C3: one I2C (no Wire1)
 #          - m5stack_stamp_pico
 #          - m5stack_stamp_s3  # ESP32-S3: represented by CoreS3
 #          - m5stack_stamplc
@@ -99,13 +101,13 @@ jobs:
           - m5stack_tab5
 #          - m5stack_timer_cam
 #          - m5stack_tough
-          - m5stack_toughc5
+          - m5stack_toughc5  # ESP32-C5
 #          - m5stack_unit_c6l
 #          - m5stack_unit_cam
 #          - m5stack_unit_cams3
 
         platform-version:
-          - 3.3.9
+          - 3.3.10-a
 
         platform:
           - m5stack

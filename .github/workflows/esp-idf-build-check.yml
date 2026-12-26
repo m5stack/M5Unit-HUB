@@ -38,9 +38,10 @@ concurrency:
 
 # The examples have no Kconfig USING_* variant, so the matrix only needs the chip and idf axes.
 # esp32 = classic Xtensa dual-core, esp32s3 = LCD-capable dual-core Xtensa with PSRAM,
-# esp32c3 (StampC3) / esp32c5 / esp32c6 (NanoC6) / esp32h2 (NanoH2) = RISC-V single-core which exercises the app_main
-# CONFIG_FREERTOS_UNICORE feedIdle branch, esp32p4 (M5Stack Tab5) = RISC-V dual-core; the
-# sdkconfig.defaults.esp32p4 overlay (chip-rev minimum keys) is auto-applied.
+# esp32c3 (StampC3) / esp32c5 (ToughC5) / esp32c6 (NanoC6) / esp32c61 (CoreMatrix) / esp32h2 (NanoH2) = RISC-V
+# single-core which exercises the app_main CONFIG_FREERTOS_UNICORE feedIdle branch, esp32p4 = RISC-V dual-core.
+# esp32p4 needs the board (-DM5_BOARD=<board>, see examples/UnitUnified/common/m5_board.cmake): build builds
+# M5Tab5, and CoreP4X, whose chip revision (3.x) needs other settings than Tab5, has a job of its own.
 jobs:
   build:
     name: ${{ matrix.idf }} ${{ matrix.target }} PlotToSerial
@@ -51,16 +52,18 @@ jobs:
       max-parallel: 20
       matrix:
         # idf boundaries: 5.1.7 = oldest legacy-driver (5.0.x dropped: M5GFX needs esp_mm added
-        # in 5.1), 5.4.4 = new driver/*_master.h era, 5.5.4 = latest 5.x, 6.1 = latest 6.x.
+        # in 5.1), 5.4.4 = new driver/*_master.h era, 5.5.7 = latest 5.x (5.5.4 / 5.5.5 can boot-loop on ESP32-P4:
+        # esp-idf#19020), 6.1 = latest 6.x.
         # Every chip on the latest 5.x and the latest 6.x, and the older boundaries on esp32 only.
         # 6.1 turns warnings into errors by default (CONFIG_COMPILER_DISABLE_DEFAULT_ERRORS = n,
         # GCC 15, C++26), and the warnings differ per toolchain (Xtensa esp32 / esp32s3, RISC-V
-        # esp32c3 / esp32c5 / esp32c6 / esp32h2 / esp32p4), so every chip builds on it.
+        # esp32c3 / esp32c5 / esp32c6 / esp32c61 / esp32h2 / esp32p4), so every chip builds on it.
         # 5.1.7 / 5.4.4 change only the driver era (the PbHub child adapter branches between
         # ESPIDFMasterBus and ESPIDFLegacyBus), not per chip, so they stay on esp32.
         # esp32c6 x v5.1.7 is kept as the legacy driver on a single core RISC-V chip.
-        target: [esp32, esp32s3, esp32c3, esp32c5, esp32c6, esp32h2, esp32p4]
-        idf: [v5.5.4, v6.1]
+        # esp32c5 is supported from IDF 5.5 and esp32c61 from IDF 5.5.2, so they are on these two rows only.
+        target: [esp32, esp32s3, esp32c3, esp32c5, esp32c6, esp32c61, esp32h2, esp32p4]
+        idf: [v5.5.7, v6.1]
         include:
           - {target: esp32, idf: v5.1.7}    # oldest legacy driver
           - {target: esp32, idf: v5.4.4}    # first new driver era
@@ -75,3 +78,27 @@ jobs:
           esp_idf_version: ${{ matrix.idf }}
           target: ${{ matrix.target }}
           path: examples/UnitUnified/UnitPbHub/PlotToSerial
+          # esp-idf-ci-action runs the command in bash -c '...': no single quotes in it
+          command: ${{ matrix.target == 'esp32p4' && 'idf.py -DM5_BOARD=tab5 build' || 'idf.py build' }}
+
+  # CoreP4X: the chip revision settings select other code in ESP-IDF than the esp32p4 (Tab5) rows of build.
+  build-corep4x:
+    name: ${{ matrix.idf }} CoreP4X PlotToSerial
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        idf: [v5.5.7, v6.1]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: ESP-IDF build
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: ${{ matrix.idf }}
+          target: esp32p4
+          path: examples/UnitUnified/UnitPbHub/PlotToSerial
+          command: idf.py -DM5_BOARD=corep4x build
