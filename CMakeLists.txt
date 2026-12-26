@@ -1,4 +1,4 @@
-# ESP-IDF component manifest for M5Unit-HUB.
+# ESP-IDF component registration for M5Unit-HUB.
 # Upstream: https://github.com/m5stack/M5Unit-HUB
 #
 # UnitPaHub / UnitPaHub2 (PCA9548AP) and UnitPbHub over I2C. The public headers only
